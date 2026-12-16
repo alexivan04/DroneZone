@@ -1,24 +1,38 @@
+import { useState, type ReactNode } from 'react';
 import { ro } from '../../i18n/ro';
-import type { ZonesResult } from '../../services/zones';
+import LoginForm from '../auth/LoginForm';
+import RegisterForm from '../auth/RegisterForm';
 
-export default function SidePanel({ result }: { result: ZonesResult | null }) {
+/** Panoul vizitatorului: autentificare sau inregistrare. */
+export function VisitorPanel() {
+  const [registering, setRegistering] = useState(false);
+  const toggle = () => setRegistering((r) => !r);
   return (
-    <aside className="panel">
-      <h2>{ro.zones}</h2>
-      {!result && <p>{ro.loading}</p>}
-      {result && (
-        <>
-          <p className="source">{ro.source[result.source]}</p>
-          <ul>
-            {result.zones.map((z) => (
-              <li key={z.id}>
-                {z.name} <small>({ro.category[z.category]})</small>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+    <>
+      {registering ? <RegisterForm onSwitch={toggle} /> : <LoginForm onSwitch={toggle} />}
       <p className="disclaimer">{ro.disclaimer}</p>
-    </aside>
+    </>
   );
+}
+
+interface TabsProps<T extends string> {
+  tabs: { id: T; label: string }[];
+  active: T;
+  onSelect: (id: T) => void;
+}
+
+export function Tabs<T extends string>({ tabs, active, onSelect }: TabsProps<T>) {
+  return (
+    <nav className="tabs">
+      {tabs.map((t) => (
+        <button key={t.id} type="button" aria-pressed={t.id === active} onClick={() => onSelect(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export default function SidePanel({ children }: { children: ReactNode }) {
+  return <aside className="panel">{children}</aside>;
 }

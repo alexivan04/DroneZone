@@ -1,35 +1,48 @@
-import type { FeatureCollection, Polygon } from 'geojson';
-import { collection, getDocs } from 'firebase/firestore';
-import localZones from '../../data/zones.geojson?raw';
+import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import type { Zone } from '../types';
+import type { Zone, ZoneInput } from '../types';
 
-export interface ZonesResult {
-  zones: Zone[];
-  source: 'firestore' | 'local';
-}
-
-function readLocalZones(): Zone[] {
-  const data = JSON.parse(localZones) as FeatureCollection<Polygon, Omit<Zone, 'id' | 'geometry'>>;
-  return data.features.map((f) => ({ ...f.properties, id: String(f.id), geometry: f.geometry }));
-}
-
-async function readFirestoreZones(): Promise<Zone[]> {
-  if (!db) return [];
-  const snapshot = await getDocs(collection(db, 'zones'));
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return { ...data, id: d.id, geometry: JSON.parse(data.geometry) } as Zone;
-  });
-}
-
-/** Citeste zonele din Firestore; daca nu exista sau apare o eroare, foloseste fisierul local. */
-export async function loadZones(): Promise<ZonesResult> {
-  try {
-    const zones = await readFirestoreZones();
-    if (zones.length > 0) return { zones, source: 'firestore' };
-  } catch (error) {
-    console.error('Zonele nu au putut fi citite din Firestore', error);
+/**
+ * Urmareste live zonele adaugate de administrator. Zonele oficiale vin din /api (vezi official.ts);
+ * copiile lor importate mai demult in Firestore sunt ignorate.
+ */
+export function watchCustomZones(onChange: (zones: Zone[]) => void, onError: () => void): () => void {
+  if (!db) {
+    onChange([]);
+    return () => {};
   }
-  return { zones: readLocalZones(), source: 'local' };
+  return onSnapshot(
+    collection(db, 'zones'),
+    (snapshot) =>
+      onChange(
+        snapshot.docs
+          .filter((d) => d.data().source !== 'ROMATSA')
+          .map((d) => {
+            const data = d.data();
+            return { ...data, id: d.id, kind: 'custom', geometry: JSON.parse(data.geometry) } as Zone;
+          }),
+      ),
+    (error) => {
+      console.error('Zonele proprii nu au putut fi citite', error);
+      onError();
+    },
+  );
+}
+
+/** Adauga sau actualizeaza o zona (doar admin, conform firestore.rules). */
+export async function saveZone({ id, ...zone }: ZoneInput, uid: string) {
+  if (!db) throw new Error('Firebase nu este configurat (.env.local)');
+  const data = {
+    ...zone,
+    geometry: JSON.stringify(zone.geometry), // Firestore nu accepta tablouri imbricate
+    updatedAt: serverTimestamp(),
+    updatedBy: uid,
+  };
+  if (id) await updateDoc(doc(db, 'zones', id), data);
+  else await addDoc(collection(db, 'zones'), data);
+}
+
+export async function deleteZone(id: string) {
+  if (!db) throw new Error('Firebase nu este configurat (.env.local)');
+  await deleteDoc(doc(db, 'zones', id));
 }
