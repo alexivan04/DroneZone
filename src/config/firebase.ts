@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 const env = import.meta.env;
 const config = {
@@ -15,3 +15,9 @@ const app = config.apiKey && config.projectId && config.appId ? initializeApp(co
 
 export const auth = app && getAuth(app);
 export const db = app && getFirestore(app);
+
+// Testare locala cu Firebase Emulator Suite, fara sa atingem datele reale.
+if (auth && db && env.VITE_USE_EMULATORS === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
