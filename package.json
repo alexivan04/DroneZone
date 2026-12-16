@@ -11,7 +11,8 @@
     "import-zones": "node --env-file-if-exists=.env.local scripts/import-zones.mjs",
     "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-dronezone \"vitest run tests/firestore.rules.test.ts\"",
     "set-admin": "node --env-file-if-exists=.env.local scripts/set-admin.mjs",
-    "start": "node server/index.ts"
+    "start": "node server/index.ts",
+    "emulators": "npx -y firebase-tools@15 emulators:start --only auth,firestore --project demo-dronezone"
   },
   "dependencies": {
     "@arcgis/core": "^5.2.13",

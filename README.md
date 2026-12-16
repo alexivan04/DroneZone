@@ -4,6 +4,8 @@ Aplicație web GIS pentru piloții de drone: desenezi pe hartă aria de zbor și
 
 ## Pornire locală
 
+Pentru colegii de echipă: pașii compleți și ce are fiecare de făcut sunt în [docs/ghid-echipa.md](docs/ghid-echipa.md).
+
 Necesită Node.js 22.18 sau mai nou.
 
 ```bash
@@ -20,6 +22,7 @@ npm run dev                  # http://localhost:5173
 | `npm start` | serverul de producție (aplicația din `dist` și API-ul), pe portul `PORT` sau 3000 |
 | `npm test` | teste pentru server, zone și modulul de verificare |
 | `npm run test:rules` | teste pentru regulile Firestore, în emulator (necesită Java 21+) |
+| `npm run emulators` | Firebase local, pentru teste fără date reale (necesită Java 21+) |
 | `npm run import-zones` | importă în Firestore zonele demonstrative din `data/zones.geojson`, ca zone proprii |
 | `npm run set-admin -- <email> [pilot]` | schimbă rolul unui cont deja înregistrat |
 
@@ -29,6 +32,7 @@ npm run dev                  # http://localhost:5173
 
 - **Vizitator:** vede harta și zonele, cu detalii în popup; se poate înregistra și autentifica.
 - **Pilot:** desenează aria de zbor, introduce numele, altitudinea și data, primește verdictul și lista zonelor în conflict; își salvează, redeschide și șterge zborurile.
+- **Autentificare:** pagina `#/autentificare` pentru piloți (cu înregistrare) și `#/admin` pentru administratori. Un cont devine administrator cu `npm run set-admin -- <email>`.
 - **Administrator:** adaugă, editează (inclusiv geometria, pe hartă) și șterge zonele proprii. Zonele oficiale nu se editează.
 
 Verdictul ține cont de zonele care intersectează aria, sunt valabile în ziua zborului și încep sub altitudinea maximă: o zonă `prohibited` înseamnă „Interzis”, orice altă zonă înseamnă „Necesită aviz”, iar fără conflicte zborul este „Permis”. Verdictul se recalculează singur când se schimbă zonele.
