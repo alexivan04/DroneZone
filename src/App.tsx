@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Polygon } from 'geojson';
 import ZoneEditor from './components/admin/ZoneEditor';
+import AuthPage from './components/auth/AuthPage';
+import { useAuthRoute } from './components/auth/route';
 import FlightForm from './components/flight/FlightForm';
 import MyFlights from './components/flight/MyFlights';
 import { fromDateInput, toDateInput, today } from './components/flight/dates';
 import SidePanel, { Tabs, VisitorPanel } from './components/layout/SidePanel';
-import SyncStatus from './components/layout/SyncStatus';
 import TopBar from './components/layout/TopBar';
-import Legend, { ALL_KINDS } from './components/map/Legend';
+import LayerFilter, { ALL_KINDS } from './components/map/LayerFilter';
+import Legend from './components/map/Legend';
 import MapCanvas from './components/map/MapCanvas';
 import SketchTool from './components/map/SketchTool';
+import { CATEGORY_COLORS, SKETCH_COLOR, zoneColor } from './config/constants';
 import { useAuth } from './context/AuthContext';
 import { isValidOn, verifyFlight } from './gis/verification';
 import { ro } from './i18n/ro';
@@ -21,9 +24,11 @@ const PILOT_TABS = [
   { id: 'check' as const, label: ro.flight.tab },
   { id: 'flights' as const, label: ro.flights.tab },
 ];
+const ADMIN_TABS = [{ id: 'zones' as const, label: ro.zone.tab }];
 
 export default function App() {
   const { user, loading } = useAuth();
+  const authRoute = useAuthRoute();
   const zones = useZones();
   const { zones: allZones, ready, notamsReady } = zones;
   const [visible, setVisible] = useState<ZoneKind[]>(['permanent', 'notam', 'custom']);
@@ -94,20 +99,23 @@ export default function App() {
 
   const canSketch = user?.role === 'pilot' || (user?.role === 'admin' && editing !== undefined);
 
+  if (authRoute) return <AuthPage route={authRoute} />;
+
   return (
     <div className="app">
-      <TopBar>
-        <SyncStatus state={zones} />
-      </TopBar>
+      <TopBar />
       <main className="main">
         <div className="map-area">
-          <MapCanvas zones={shownZones} conflicts={check?.conflicts ?? null}>
+          <MapCanvas zones={shownZones} area={area} check={check}>
             {(view) =>
               canSketch && (
                 <SketchTool
                   key={sketch.id}
                   view={view}
                   initial={sketch.initial}
+                  color={editing === undefined ? SKETCH_COLOR : editing ? zoneColor(editing) : CATEGORY_COLORS.restricted}
+                  label={editing === undefined ? ro.flight.label : (editing?.name ?? ro.zone.newLabel)}
+                  editOnOpen={editing !== undefined}
                   onChange={(next) => {
                     setArea(next);
                     setVerified(false);
@@ -116,45 +124,41 @@ export default function App() {
               )
             }
           </MapCanvas>
-          <Legend counts={counts} visible={visible} day={fromDateInput(day)} onToggle={toggleKind} />
+          <LayerFilter counts={counts} visible={visible} day={fromDateInput(day)} onToggle={toggleKind} />
+          <Legend zones={zones} showFlight={user?.role === 'pilot'} />
         </div>
-        <SidePanel>
-          {!loading && !user && <VisitorPanel />}
-          {user?.role === 'pilot' && (
-            <>
-              <Tabs tabs={PILOT_TABS} active={tab} onSelect={setTab} />
-              {tab === 'check' ? (
-                <FlightForm
-                  key={sketch.id}
-                  uid={user.uid}
-                  zones={zones}
-                  area={area}
-                  draft={draft}
-                  check={check}
-                  onDraft={setDraft}
-                  onVerify={setVerified}
-                  onReset={resetFlight}
-                />
-              ) : (
-                <MyFlights
-                  uid={user.uid}
-                  zones={zones}
-                  onOpen={openFlight}
-                  onDeleted={(id) => id === draft.id && resetFlight()}
-                />
-              )}
-            </>
-          )}
-          {user?.role === 'admin' && (
-            <ZoneEditor
-              uid={user.uid}
-              zones={zones.custom}
-              editing={editing}
-              area={area}
-              onEdit={editZone}
-            />
-          )}
-        </SidePanel>
+        {loading && <SidePanel>{null}</SidePanel>}
+        {!loading && !user && <VisitorPanel />}
+        {user?.role === 'pilot' && (
+          <SidePanel tabs={<Tabs tabs={PILOT_TABS} active={tab} onSelect={setTab} />}>
+            {tab === 'check' ? (
+              <FlightForm
+                key={sketch.id}
+                uid={user.uid}
+                zones={zones}
+                area={area}
+                draft={draft}
+                check={check}
+                onDraft={setDraft}
+                onVerify={setVerified}
+                onReset={resetFlight}
+              />
+            ) : (
+              <MyFlights
+                uid={user.uid}
+                openId={draft.id}
+                zones={zones}
+                onOpen={openFlight}
+                onDeleted={(id) => id === draft.id && resetFlight()}
+              />
+            )}
+          </SidePanel>
+        )}
+        {user?.role === 'admin' && (
+          <SidePanel tabs={<Tabs tabs={ADMIN_TABS} active="zones" onSelect={() => editZone(undefined)} />}>
+            <ZoneEditor uid={user.uid} zones={zones.custom} editing={editing} area={area} onEdit={editZone} />
+          </SidePanel>
+        )}
       </main>
     </div>
   );

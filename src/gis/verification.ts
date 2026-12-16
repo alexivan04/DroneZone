@@ -45,9 +45,19 @@ export function verifyFlight(flight: Flight, zones: Zone[], notamsReady: boolean
       geometryEngine.intersects(area, polygonOf(z)),
   );
   const isDormant = (z: Zone) => notamsReady && z.kind === 'conditional';
-  const conflicts = hits.filter((z) => !isDormant(z));
+  // Zonele interzise decid verdictul, deci apar primele.
+  const conflicts = hits
+    .filter((z) => !isDormant(z))
+    .sort((a, b) => Number(b.category === 'prohibited') - Number(a.category === 'prohibited'));
   let verdict: Verdict = 'allowed';
   if (conflicts.some((z) => z.category === 'prohibited')) verdict = 'prohibited';
   else if (conflicts.length > 0) verdict = 'approval';
   return { verdict, conflicts, dormant: hits.filter(isDormant) };
+}
+
+/** Partea din aria de zbor acoperita de zonele in conflict; null daca nu exista. */
+export function overlapOf(area: Polygon, conflicts: Zone[]): ArcgisPolygon | null {
+  if (conflicts.length === 0) return null;
+  const zones = geometryEngine.union(conflicts.map(polygonOf));
+  return geometryEngine.intersect(toArcgisPolygon(area), zones!) as ArcgisPolygon | null;
 }

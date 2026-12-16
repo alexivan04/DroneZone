@@ -1,35 +1,32 @@
-import { CATEGORY_COLORS, CONDITIONAL_COLOR, NOTAM_COLOR } from '../../config/constants';
+import { CATEGORY_COLORS, NOTAM_COLOR, SKETCH_COLOR } from '../../config/constants';
 import { ro } from '../../i18n/ro';
-import type { ZoneKind } from '../../types';
+import type { ZonesState } from '../../services/useZones';
+import SyncStatus from '../layout/SyncStatus';
 
-export const ALL_KINDS: ZoneKind[] = ['permanent', 'notam', 'conditional', 'custom'];
-
-const COLORS: Record<ZoneKind, string> = {
-  permanent: CATEGORY_COLORS.restricted,
-  notam: NOTAM_COLOR,
-  conditional: CONDITIONAL_COLOR,
-  custom: CATEGORY_COLORS.prohibited,
-};
+const ROWS = [
+  [CATEGORY_COLORS.prohibited, ro.category.prohibited],
+  [CATEGORY_COLORS.restricted, ro.category.restricted],
+  [CATEGORY_COLORS.authorization, ro.category.authorization],
+  [NOTAM_COLOR, ro.legend.notam],
+];
 
 interface Props {
-  counts: Record<ZoneKind, number>;
-  visible: ZoneKind[];
-  day: Date;
-  onToggle: (kind: ZoneKind) => void;
+  zones: ZonesState;
+  /** Pilotul isi vede si propria arie pe harta. */
+  showFlight: boolean;
 }
 
-/** Legenda este si filtrul straturilor de pe harta. Nu influenteaza verdictul. */
-export default function Legend({ counts, visible, day, onToggle }: Props) {
+export default function Legend({ zones, showFlight }: Props) {
+  const rows = showFlight ? [...ROWS, [SKETCH_COLOR, ro.legend.flight]] : ROWS;
   return (
-    <fieldset className="legend">
-      <legend>{ro.legend.title(day)}</legend>
-      {ALL_KINDS.map((kind) => (
-        <label key={kind}>
-          <input type="checkbox" checked={visible.includes(kind)} onChange={() => onToggle(kind)} />
-          <span style={{ background: COLORS[kind] }} />
-          {ro.kinds[kind]} <small>{counts[kind]}</small>
-        </label>
-      ))}
-    </fieldset>
+    <section className="legend card">
+      <h2>{ro.legend.title}</h2>
+      <ul>
+        {rows.map(([color, label]) => (
+          <li key={label}><span className="swatch" style={{ background: color }} /> {label}</li>
+        ))}
+      </ul>
+      <SyncStatus state={zones} />
+    </section>
   );
 }

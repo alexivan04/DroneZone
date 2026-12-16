@@ -78,14 +78,13 @@ export default function FlightForm({ uid, zones, area, draft, check, onDraft, on
   return (
     <>
       <form className="form" onSubmit={submit} noValidate>
+        <h2>{ro.flight.tab}</h2>
         <p className="hint">{area ? ro.flight.areaReady : ro.flight.drawHint}</p>
         <fieldset disabled={busy}>
           <label>{ro.flight.name}<input value={draft.name} onChange={(e) => change({ name: e.target.value })} /></label>
-          <div className="row">
-            <label>{ro.flight.altitude}<input type="number" min="1" step="any" value={draft.maxAltitudeM} onChange={(e) => change({ maxAltitudeM: e.target.value })} /></label>
-            <label>{ro.flight.date}<input type="date" min={today()} value={draft.plannedDate} onChange={(e) => change({ plannedDate: e.target.value })} /></label>
-          </div>
-          <button type="submit" className="primary" disabled={!zones.ready}>{ro.flight.check}</button>
+          <label>{ro.flight.altitude}<input type="number" min="1" step="any" value={draft.maxAltitudeM} onChange={(e) => change({ maxAltitudeM: e.target.value })} /></label>
+          <label>{ro.flight.date}<input type="date" min={today()} value={draft.plannedDate} onChange={(e) => change({ plannedDate: e.target.value })} /></label>
+          <button type="submit" className="button primary" disabled={!zones.ready}>{ro.flight.check}</button>
         </fieldset>
         {!zones.ready && <p className="hint">{ro.flight.waiting}</p>}
         {error && <p className="error" role="alert">{error}</p>}
@@ -102,7 +101,7 @@ export default function FlightForm({ uid, zones, area, draft, check, onDraft, on
           {saved ? (
             <p className="success" role="status">{ro.flight.saved}</p>
           ) : (
-            <button type="button" className="primary" disabled={busy} onClick={save}>
+            <button type="button" className="button outline" disabled={busy} onClick={save}>
               {draft.id ? ro.flight.update : ro.flight.save}
             </button>
           )}

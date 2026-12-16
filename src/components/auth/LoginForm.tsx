@@ -2,7 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { errorMessage, ro } from '../../i18n/ro';
 import { login } from '../../services/auth';
 
-export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
+interface Props {
+  admin: boolean;
+  onSubmit: (action: () => Promise<void>) => Promise<void>;
+}
+
+export default function LoginForm({ admin, onSubmit }: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -12,23 +17,22 @@ export default function LoginForm({ onSwitch }: { onSwitch: () => void }) {
     setBusy(true);
     setError('');
     try {
-      await login(String(data.get('email')).trim(), String(data.get('password')));
+      await onSubmit(() => login(String(data.get('email')).trim(), String(data.get('password')), admin));
     } catch (e) {
       setError(errorMessage(e));
-    } finally {
       setBusy(false);
     }
   }
 
   return (
     <form className="form" onSubmit={submit}>
-      <h2>{ro.auth.login}</h2>
-      <p>{ro.auth.prompt}</p>
+      <h1>{admin ? ro.auth.adminTitle : ro.auth.login}</h1>
+      <p className="hint">{admin ? ro.auth.adminPrompt : ro.auth.prompt}</p>
       <label>{ro.auth.email}<input name="email" type="email" autoComplete="email" required /></label>
       <label>{ro.auth.password}<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary" disabled={busy}>{ro.auth.login}</button>
-      <button type="button" className="link" onClick={onSwitch}>{ro.auth.toRegister}</button>
+      <button type="submit" className="button primary" disabled={busy}>{ro.auth.submit}</button>
+      {!admin && <p className="hint">{ro.auth.noAccount} <a href="#/inregistrare">{ro.auth.toRegister}</a></p>}
     </form>
   );
 }

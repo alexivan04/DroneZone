@@ -34,10 +34,18 @@ export async function register(displayName: string, email: string, password: str
   await ensureProfile(user, displayName);
 }
 
-export async function login(email: string, password: string) {
-  const { user } = await signInWithEmailAndPassword(requireFirebase().auth, email, password);
+/** Cu adminOnly, un cont fara rol de administrator este deconectat. Datele sunt aparate oricum de firestore.rules. */
+export async function login(email: string, password: string, adminOnly = false) {
+  const firebase = requireFirebase();
+  const { user } = await signInWithEmailAndPassword(firebase.auth, email, password);
   // Repara conturile la care crearea profilului a esuat la inregistrare.
   await ensureProfile(user, user.displayName ?? email);
+  if (!adminOnly) return;
+  const profile = await getDoc(doc(firebase.db, 'users', user.uid));
+  if (profile.data()?.role !== 'admin') {
+    await signOut(firebase.auth);
+    throw Object.assign(new Error('Contul nu are rol de administrator'), { code: 'app/not-admin' });
+  }
 }
 
 export async function logout() {

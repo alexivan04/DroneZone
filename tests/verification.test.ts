@@ -29,7 +29,7 @@ test('verdictul depinde de categoria zonelor intersectate', () => {
   expect(verifyFlight(area, 100, [zone('authorization', over)]).verdict).toBe('approval');
   const both = verifyFlight(area, 100, [zone('restricted', over), zone('prohibited', over)]);
   expect(both.verdict).toBe('prohibited');
-  expect(both.conflicts).toHaveLength(2);
+  expect(both.conflicts.map((z) => z.category)).toEqual(['prohibited', 'restricted']);
 });
 
 test('conteaza doar zonele care incep sub altitudinea maxima', () => {

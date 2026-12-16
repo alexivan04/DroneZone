@@ -1,6 +1,7 @@
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol.js';
+import TextSymbol from '@arcgis/core/symbols/TextSymbol.js';
 import Color from '@arcgis/core/Color.js';
-import { SKETCH_COLOR, zoneColor } from '../config/constants';
+import { zoneColor } from '../config/constants';
 import type { Zone } from '../types';
 
 function fillSymbol(hex: string, opacity: number, width: number, style: 'solid' | 'dash' = 'solid') {
@@ -18,4 +19,18 @@ export const zoneOutline = (zone: Zone) =>
 
 export const conflictSymbol = (zone: Zone) => fillSymbol(zoneColor(zone), 0.15, 2.5);
 
-export const sketchSymbol = () => fillSymbol(SKETCH_COLOR, 0.35, 3);
+export const sketchSymbol = (hex: string) => fillSymbol(hex, 0.35, 2.5);
+
+/** Partea din zbor care se suprapune cu zonele in conflict. */
+export const overlapSymbol = (hex: string) =>
+  new SimpleFillSymbol({ color: hex, style: 'backward-diagonal', outline: { color: hex, width: 1.5 } });
+
+export const labelSymbol = (text: string, hex: string) =>
+  new TextSymbol({
+    text,
+    color: Color.blendColors(new Color(hex), new Color('#000'), 0.3),
+    haloColor: '#fff',
+    haloSize: 1.5,
+    font: { size: 11, weight: 'bold', family: 'sans-serif' },
+    verticalAlignment: 'middle',
+  });

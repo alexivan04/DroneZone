@@ -4,16 +4,18 @@ import { errorMessage, ro } from '../../i18n/ro';
 import { deleteFlight, watchFlights } from '../../services/flights';
 import type { ZonesState } from '../../services/useZones';
 import type { Flight } from '../../types';
+import Icon from '../layout/Icon';
 import { daysFromToday } from './dates';
 
 interface Props {
   uid: string;
+  openId?: string;
   zones: ZonesState;
   onOpen: (flight: Flight) => void;
   onDeleted: (id: string) => void;
 }
 
-export default function MyFlights({ uid, zones, onOpen, onDeleted }: Props) {
+export default function MyFlights({ uid, openId, zones, onOpen, onDeleted }: Props) {
   const [flights, setFlights] = useState<Flight[] | null>(null);
   const [error, setError] = useState('');
 
@@ -45,17 +47,24 @@ export default function MyFlights({ uid, zones, onOpen, onDeleted }: Props) {
 
   return (
     <>
+      <h2>{ro.flights.tab}{flights && ` (${flights.length})`}</h2>
       {error && <p className="error" role="alert">{error}</p>}
       {!rows && !error && <p>{ro.flights.loading}</p>}
       {rows?.length === 0 && <p>{ro.flights.empty}</p>}
-      <ul className="cards">
+      <ul className="flights">
         {rows?.map(({ flight, verdict }) => (
-          <li key={flight.id} className={`verdict ${verdict}`}>
-            <strong>{flight.name}</strong>
-            <p>{flight.plannedDate.toLocaleDateString('ro-RO')} · max. {flight.maxAltitudeM} m · {ro.verdict[verdict]}</p>
+          <li key={flight.id} className={flight.id === openId ? 'selected' : undefined}>
+            <div className="flight-title">
+              <strong>{flight.name}</strong>
+              <span className={`badge ${verdict}`}>{ro.verdict[verdict]}</span>
+            </div>
+            <p>{flight.plannedDate.toLocaleDateString('ro-RO')}</p>
+            <p>{ro.flights.altitude(flight.maxAltitudeM)}</p>
             {verdict !== flight.verdict && <p className="error">{ro.flight.changed}</p>}
-            <button type="button" onClick={() => onOpen(flight)}>{ro.flights.open}</button>{' '}
-            <button type="button" onClick={() => remove(flight)}>{ro.flights.remove}</button>
+            <div className="flight-actions">
+              <button type="button" className="button small" onClick={() => onOpen(flight)}><Icon name="eye" size={16} /> {ro.flights.open}</button>
+              <button type="button" className="button small plain" onClick={() => remove(flight)}><Icon name="trash" size={16} /> {ro.flights.remove}</button>
+            </div>
           </li>
         ))}
       </ul>
