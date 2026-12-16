@@ -7,8 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run tests/zones.test.ts",
-    "import-zones": "node --env-file-if-exists=.env.local scripts/import-zones.mjs"
+    "test": "vitest run tests/zones.test.ts tests/verification.test.ts tests/server.test.ts",
+    "import-zones": "node --env-file-if-exists=.env.local scripts/import-zones.mjs",
+    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-dronezone \"vitest run tests/firestore.rules.test.ts\"",
+    "set-admin": "node --env-file-if-exists=.env.local scripts/set-admin.mjs",
+    "start": "node server/index.ts"
   },
   "dependencies": {
     "@arcgis/core": "^5.2.13",
@@ -17,6 +20,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -26,5 +30,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }
