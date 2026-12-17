@@ -11,11 +11,10 @@
 ```bash
 git clone https://github.com/alexivan04/DroneZone.git
 cd DroneZone
-git switch setup-m1
 npm install
 ```
 
-Dacă ai deja repository-ul: `git fetch`, `git switch setup-m1`, `git pull`, `npm install`.
+Dacă ai deja repository-ul: `git fetch`, `git switch main`, `git pull`, `npm install`.
 
 Verifică numele cu care apar commit-urile tale, înainte de primul commit:
 
@@ -98,10 +97,10 @@ Pentru părțile deja scrise: citește codul, testează-l, corectează sau îmbu
 
 ## 6. Cum trimiți modificările
 
-Lucrează pe un branch propriu, pornit din `setup-m1`:
+Lucrează pe un branch propriu, pornit din `main`:
 
 ```bash
-git switch setup-m1
+git switch main
 git pull
 git switch -c dashboard            # un nume scurt pentru ce faci
 
@@ -112,7 +111,7 @@ git commit -m "Dashboard cu statistici pe zboruri"
 git push -u origin dashboard
 ```
 
-Apoi deschide pe GitHub un pull request către `setup-m1` și cere review unui coleg.
+Apoi deschide pe GitHub un pull request către `main` și cere review unui coleg.
 
 ## Probleme frecvente
 
